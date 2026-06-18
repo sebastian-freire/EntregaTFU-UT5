@@ -1,0 +1,22 @@
+[
+    {
+        "idPedido": 1,
+        "cliente": "string",
+        "estado": "Listo para entregar",
+        "total": 0.0,
+        "cantidades": {}
+    },
+    {
+        "idPedido": 2,
+        "cliente": "Juani2",
+        "estado": "SinAceptar",
+        "total": 7150.0,
+        "cantidades": {
+            "1": 9,
+            "2": 2,
+            "3": 1,
+            "4": 1,
+            "6": 9
+        }
+    }
+]
