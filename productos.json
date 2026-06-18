@@ -1,21 +1,21 @@
 [
     {
         "idProducto": 1,
-        "stock": 39,
+        "stock": 35,
         "descripcion": "Papas Cheddar",
         "precio": 270.0,
         "categoria": "comida"
     },
     {
         "idProducto": 2,
-        "stock": 97,
+        "stock": 95,
         "descripcion": "Coca Cola Zero",
         "precio": 240.0,
         "categoria": "bebida"
     },
     {
         "idProducto": 3,
-        "stock": 27,
+        "stock": 22,
         "descripcion": "Power Burger",
         "precio": 380.0,
         "categoria": "comida"
@@ -57,7 +57,7 @@
     },
     {
         "idProducto": 9,
-        "stock": 32,
+        "stock": 26,
         "descripcion": "Flan",
         "precio": 150.0,
         "categoria": "postre"

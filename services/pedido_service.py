@@ -56,8 +56,8 @@ class PedidoService:
         if not pedido:
             raise LookupError("Pedido no encontrado")
 
-        if pedido.estado not in [Estado.SinAceptar, Estado.Confirmado]:
-            raise ValueError("Solo se puede editar un pedido SinAceptar o Confirmado")
+        if pedido.estado not in [Estado.Confirmado]:
+            raise ValueError("Solo se puede editar un pedido Confirmado")
 
         total_anterior = pedido.total
 

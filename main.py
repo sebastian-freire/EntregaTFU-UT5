@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from typing import List, Optional
 from domain import Estado
 from repositories import ProductoRepository, PedidoRepository
-from services import ProductoService, PedidoService, ImpresionService, PagoService, VisualizacionService
+from services import CheckoutService, ProductoService, PedidoService, ImpresionService, PagoService, VisualizacionService
 
 app = FastAPI(title="T&R Food Truck - API Backend")
 
@@ -15,6 +15,7 @@ pedido_service = PedidoService(pedido_repo, producto_repo)
 impresion_service = ImpresionService(pedido_repo)
 pago_service = PagoService()
 visualizacion_service = VisualizacionService()
+checkout_service = CheckoutService(pedido_service, pago_service, impresion_service, visualizacion_service)
 
 
 # ==================== MODELOS PYDANTIC ====================
@@ -28,6 +29,9 @@ class CrearPedidoInput(BaseModel):
 
 class PagoInput(BaseModel):
     metodo_pago: str
+
+class PagoDiferenciaInput(PagoInput):
+    diferencia_a_pagar: float
 
 class EditarPedidoInput(BaseModel):
     productos: List[ItemPedidoInput]
@@ -142,27 +146,12 @@ def pagar_pedido(id_pedido: int, pago: PagoInput):
     - Si es exitoso: cambia estado a Confirmado
     - Dispara impresión de ticket y comanda
     """
-    pedido = pedido_service.devolverPedido(id_pedido)
-    if not pedido:
-        raise HTTPException(status_code=404, detail="Pedido no encontrado")
-    
-    # Procesar pago
-    pago_exitoso = pago_service.procesarPago(pedido.idPedido, pedido.total)
-    
-    if pago_exitoso:
-        # Cambiar estado a Confirmado
-        pedido_service.cambiarEstado(pedido.idPedido, Estado.Confirmado)
-        visualizacion_service.actualizarPantalla(pedido.idPedido, Estado.Confirmado)
-        # Imprimir comprobantes
-        impresion_service.enviarImprimirTicketPago(pedido.idPedido)
-        impresion_service.enviarImprimirComanda(pedido.idPedido)
-        
-        return {
-            "status": "Pago aprobado por POSNET",
-            "idPedido": pedido.idPedido
-        }
-    else:
-        raise HTTPException(status_code=400, detail="Transacción declinada")
+    try:
+        return checkout_service.pagarPedido(id_pedido, pago.metodo_pago)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.put("/pedidos/{id_pedido}")
@@ -195,30 +184,22 @@ def editar_pedido(id_pedido: int, input_data: EditarPedidoInput):
 
 
 @app.post("/pedidos/{id_pedido}/pagar-diferencia")
-def pagar_diferencia_edicion(id_pedido: int, pago: PagoInput):
+def pagar_diferencia_edicion(id_pedido: int, pago: PagoDiferenciaInput):
     """
     **PUC 2 - Paso 4, 5 y 6**: Pagar la diferencia luego de editar un pedido.
     - Procesa el pago que haya sido pagado previamente
     - Si es exitoso, imprime nuevo ticket
     """
-    pedido = pedido_service.devolverPedido(id_pedido)
-    if not pedido:
-        raise HTTPException(status_code=404, detail="Pedido no encontrado")
-
-    if pedido.estado != Estado.Confirmado:
-        raise HTTPException(status_code=400, detail="Solo se puede pagar diferencia de un pedido Confirmado")
-    
-    pago_exitoso = pago_service.procesarPago(pedido.idPedido, pedido.total)
-    
-    if pago_exitoso:
-        impresion_service.enviarImprimirTicketPago(pedido.idPedido)
-        return {
-            "status": "Pago de diferencia aprobado",
-            "idPedido": pedido.idPedido,
-            "total_pagado": pedido.total
-        }
-    else:
-        raise HTTPException(status_code=400, detail="Transacción declinada")
+    try:
+        return checkout_service.pagarDiferenciaPedido(
+            id_pedido,
+            pago.metodo_pago,
+            pago.diferencia_a_pagar
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.patch("/pedidos/{id_pedido}/estado")

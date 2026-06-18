@@ -1,5 +1,5 @@
 @baseUrl = http://127.0.0.1:8000
-@pedidoId = 5
+@pedidoId = 8
 
 ### Health check
 GET {{baseUrl}}/health
@@ -53,7 +53,7 @@ Content-Type: application/json
   "productos": [
     {
       "idProducto": 3,
-      "cantidad": 1
+      "cantidad": 5
     },
     {
       "idProducto": 9,
@@ -67,7 +67,8 @@ POST {{baseUrl}}/pedidos/{{pedidoId}}/pagar-diferencia
 Content-Type: application/json
 
 {
-  "metodo_pago": "tarjeta"
+  "metodo_pago": "tarjeta",
+  "diferencia_a_pagar": 2020.0
 }
 
 ### Avanzar estado de cocina
