@@ -15,7 +15,7 @@
     },
     {
         "idProducto": 3,
-        "stock": 28,
+        "stock": 27,
         "descripcion": "Power Burger",
         "precio": 380.0,
         "categoria": "comida"
@@ -57,7 +57,7 @@
     },
     {
         "idProducto": 9,
-        "stock": 38,
+        "stock": 32,
         "descripcion": "Flan",
         "precio": 150.0,
         "categoria": "postre"

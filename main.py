@@ -173,35 +173,13 @@ def editar_pedido(id_pedido: int, input_data: EditarPedidoInput):
     - Devuelve la diferencia a pagar (positivo si debe más, negativo si recibe vuelto)
     - Solo permite editar pedidos en estado "Confirmado" pero no en "En preparación"
     """
-    pedido = pedido_service.devolverPedido(id_pedido)
-    if not pedido:
-        raise HTTPException(status_code=404, detail="Pedido no encontrado")
-    
-    if pedido.estado not in [Estado.SinAceptar, Estado.Confirmado]:
-        raise HTTPException(status_code=400, detail="Solo se puede editar un pedido SinAceptar o Confirmado")
-    
-    total_anterior = pedido.total
-    
-    # Restaurar stock de productos removidos
-    productos_copia = list(pedido.listaProductos)
-    for prod in productos_copia:
-        cant_anterior = pedido.obtenerCantidadProducto(prod.idProducto)
-        prod.cambiarStock(cant_anterior)  # Devolver al stock
-        producto_repo.ModificarProducto(prod)
-        pedido.quitarProducto(prod, cant_anterior)
-    
-    # Aplicar nuevos productos y descontar stock
-    for item in input_data.productos:
-        prod = producto_repo.buscarPorId(item.idProducto)
-        if prod:
-            if prod.stock < item.cantidad:
-                raise HTTPException(status_code=400, detail=f"Stock insuficiente para {prod.descripcion}")
-            pedido.agregarProducto(prod, item.cantidad)
-            prod.cambiarStock(-item.cantidad)
-            producto_repo.ModificarProducto(prod)
-    
-    pedido_repo.agregarPedido(pedido)
-    diferencia = pedido.total - total_anterior
+    try:
+        items = [{"idProducto": item.idProducto, "cantidad": item.cantidad} for item in input_data.productos]
+        pedido, total_anterior, diferencia = pedido_service.editarPedido(id_pedido, items)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     
     return {
         "idPedido": pedido.idPedido,
@@ -274,20 +252,12 @@ def eliminar_pedido(id_pedido: int):
     **PUC 2**: Cancelar un pedido existente.
     Elimina el pedido del repositorio y restaura el stock de sus productos.
     """
-    pedido = pedido_service.devolverPedido(id_pedido)
-    if not pedido:
-        raise HTTPException(status_code=404, detail="Pedido no encontrado")
-
-    if pedido.estado not in [Estado.SinAceptar, Estado.Confirmado]:
-        raise HTTPException(status_code=400, detail="Solo se puede cancelar un pedido SinAceptar o Confirmado")
-    
-    # Restaurar stock de todos los productos
-    for prod in pedido.listaProductos:
-        cant = pedido.obtenerCantidadProducto(prod.idProducto)
-        prod.cambiarStock(cant)
-        producto_repo.ModificarProducto(prod)
-    
-    pedido_service.cancelarPedido(id_pedido)
+    try:
+        pedido_service.cancelarPedido(id_pedido)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     
     return {
         "status": f"Pedido #{id_pedido} cancelado correctamente",
