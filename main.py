@@ -5,9 +5,8 @@ from domain import Estado
 from repositories import ProductoRepository, PedidoRepository
 from services import ProductoService, PedidoService, ImpresionService, PagoService, VisualizacionService
 
-app = FastAPI(title="T&R Hamburguesería - API Backend")
+app = FastAPI(title="T&R Food Truck - API Backend")
 
-# Orquestación de dependencias siguiendo SOLID
 producto_repo = ProductoRepository()
 pedido_repo = PedidoRepository(producto_repo=producto_repo)
 
@@ -141,7 +140,7 @@ def pagar_pedido(id_pedido: int, pago: PagoInput):
     **PUC 1 - Paso 3, 4, 5 y 6**: Procesar pago e integración con POSNET.
     - Simula transacción en la pasarela
     - Si es exitoso: cambia estado a Confirmado
-    - Dispara impresión de ticket fiscal y comanda
+    - Dispara impresión de ticket y comanda
     """
     pedido = pedido_service.devolverPedido(id_pedido)
     if not pedido:
@@ -178,9 +177,8 @@ def editar_pedido(id_pedido: int, input_data: EditarPedidoInput):
     if not pedido:
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
     
-    # Validar que no esté en preparación
-    if pedido.estado == Estado.EnPreparacion:
-        raise HTTPException(status_code=400, detail="No se puede editar un pedido en preparación")
+    if pedido.estado not in [Estado.SinAceptar, Estado.Confirmado]:
+        raise HTTPException(status_code=400, detail="Solo se puede editar un pedido SinAceptar o Confirmado")
     
     total_anterior = pedido.total
     
@@ -222,12 +220,15 @@ def editar_pedido(id_pedido: int, input_data: EditarPedidoInput):
 def pagar_diferencia_edicion(id_pedido: int, pago: PagoInput):
     """
     **PUC 2 - Paso 4, 5 y 6**: Pagar la diferencia luego de editar un pedido.
-    - Procesa el pago solo de la diferencia (ya calculada en edición)
+    - Procesa el pago que haya sido pagado previamente
     - Si es exitoso, imprime nuevo ticket
     """
     pedido = pedido_service.devolverPedido(id_pedido)
     if not pedido:
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
+
+    if pedido.estado != Estado.Confirmado:
+        raise HTTPException(status_code=400, detail="Solo se puede pagar diferencia de un pedido Confirmado")
     
     pago_exitoso = pago_service.procesarPago(pedido.idPedido, pedido.total)
     
@@ -276,6 +277,9 @@ def eliminar_pedido(id_pedido: int):
     pedido = pedido_service.devolverPedido(id_pedido)
     if not pedido:
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
+
+    if pedido.estado not in [Estado.SinAceptar, Estado.Confirmado]:
+        raise HTTPException(status_code=400, detail="Solo se puede cancelar un pedido SinAceptar o Confirmado")
     
     # Restaurar stock de todos los productos
     for prod in pedido.listaProductos:
@@ -295,4 +299,4 @@ def eliminar_pedido(id_pedido: int):
 @app.get("/health")
 def health():
     """Verifica que la API esté funcionando"""
-    return {"status": "API T&R Hamburguesería operativa"}
+    return {"status": "API T&R operativa"}

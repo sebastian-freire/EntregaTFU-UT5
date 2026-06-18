@@ -1,0 +1,77 @@
+@baseUrl = http://127.0.0.1:8000
+@pedidoId = 4
+
+### Health check
+GET {{baseUrl}}/health
+
+### Listar productos
+GET {{baseUrl}}/productos
+
+### Listar productos por categoria
+GET {{baseUrl}}/productos?categoria=comida
+
+### Crear pedido
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+
+{
+  "cliente": "Cliente REST Client",
+  "productos": [
+    {
+      "idProducto": 1,
+      "cantidad": 2
+    },
+    {
+      "idProducto": 2,
+      "cantidad": 1
+    }
+  ]
+}
+
+### Consultar todos los pedidos
+GET {{baseUrl}}/pedidos
+
+### Consultar pedidos por estado
+GET {{baseUrl}}/pedidos?estado=SinAceptar
+
+### Obtener pedido por ID
+GET {{baseUrl}}/pedidos/{{pedidoId}}
+
+### Pagar pedido
+POST {{baseUrl}}/pedidos/{{pedidoId}}/pagar
+Content-Type: application/json
+
+{
+  "metodo_pago": "tarjeta"
+}
+
+### Editar pedido
+PUT {{baseUrl}}/pedidos/{{pedidoId}}
+Content-Type: application/json
+
+{
+  "productos": [
+    {
+      "idProducto": 3,
+      "cantidad": 1
+    },
+    {
+      "idProducto": 9,
+      "cantidad": 2
+    }
+  ]
+}
+
+### Pagar diferencia de pedido editado
+POST {{baseUrl}}/pedidos/{{pedidoId}}/pagar-diferencia
+Content-Type: application/json
+
+{
+  "metodo_pago": "tarjeta"
+}
+
+### Avanzar estado de cocina
+PATCH {{baseUrl}}/pedidos/{{pedidoId}}/estado
+
+### Cancelar pedido
+DELETE {{baseUrl}}/pedidos/{{pedidoId}}

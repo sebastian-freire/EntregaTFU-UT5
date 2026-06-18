@@ -18,5 +18,25 @@
             "4": 1,
             "6": 9
         }
+    },
+    {
+        "idPedido": 3,
+        "cliente": "Cliente REST Client",
+        "estado": "SinAceptar",
+        "total": 780.0,
+        "cantidades": {
+            "1": 2,
+            "2": 1
+        }
+    },
+    {
+        "idPedido": 4,
+        "cliente": "Cliente REST Client",
+        "estado": "En preparación",
+        "total": 680.0,
+        "cantidades": {
+            "3": 1,
+            "9": 2
+        }
     }
 ]
